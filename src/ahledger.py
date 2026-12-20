@@ -1,10 +1,6 @@
 """
 AHLedger Documentation: https://ahledger.com/developers
 Money in copper: 10,000 copper = 1 gold
-Market: The ruleset and region of our auction house (ie. PVP, US, Alliance, etc)
-Discount: Margin between minimum purchase price and 30 day median, in %
-Units: Available units to purchase in the AH (supply)
-Sells: Sales per day, trade volume (demand)
 """
 
 import config
@@ -28,8 +24,32 @@ def get_deals(
         sells: int = 0,
         sort: str = "saving",
     ) -> dict:
+    """Returns listings under their 30 day median, each with estimated units sold a day
+
+    market: The ruleset and region of our auction house (ie. PVP, US, Alliance, etc) (ex. forever.pvp.alliance.us)
+    discount: Minimum percentage below the 30-day median price: 15, 25, 35, 50, 70
+    units: Minimum quantity available at that discount: 1, 5, 20, 100
+    sells: Minimum estimated units sold per day: 0, 1, 10, 100
+    limit: Maximim number of results to return: up to 200
+    sort: Order of returned deals: saving (biggest saving first, default), discount(highest percent first), or sales(most sold first)
+    """
     url = f"{BASE_URL}/v1/deals/{market}"
     params = {"discount": discount, "units": units, "limit": limit, "sells": sells, "sort": sort}
     response = requests.get(url, params=params, headers=_headers(), timeout = 20)
+    response.raise_for_status()
+    return response.json()
+
+def get_price_history(
+    market: str,
+    item_id: int, 
+    range_: int
+    ) -> dict:
+    """Latest prices over time for specified item item_id
+    
+    range_: 24h or 7d for no key, a free key allows the use of 30d range.
+    """
+    url = f"{BASE_URL}/v1/prices/{market}/{item_id}"
+    params = {"range": range_}
+    response = requests.get(url, params=params, headers=_headers(), timeout=20)
     response.raise_for_status()
     return response.json()

@@ -7,7 +7,7 @@ load_dotenv()
 # e.g. forever.pvp.horde.us: ruleset.faction.region
 MARKET = os.getenv("MARKET", "forever.pvp.alliance.us")
 
-# Optional; v0 works without a key. Free key = higher rate limit.
+# Optional. Free key = higher rate limit, longer allowed history ranges.
 AHLEDGER_API_KEY = os.getenv("AHLEDGER_API_KEY", "")
 
 # Risk limits (used from v1 onward; defined now so you see the shape)
