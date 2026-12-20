@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from strategies import copper_to_gold, flip_profit_copper, qualifies
+from strategies import copper_to_gold, flip_profit_copper, qualifies, classify
 
 
 def test_flip_profit_after_house_cut():
@@ -27,3 +27,7 @@ def test_qualifies_rejects_30_day_trap():
 def test_qualifies_accepts_liquid_margin():
     deal = {"minBuyout": 64_900, "median": 80_000, "salesPerDay": 17.4}
     assert qualifies(deal) is True
+
+def test_classify_watch_for_good_margin_slow_sales():
+    deal = {"minBuyout": 19_800_000, "median": 25_500_000, "salesPerDay": 7.7}
+    assert classify(deal) == "WATCH"
