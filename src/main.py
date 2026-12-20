@@ -15,9 +15,10 @@ def main() -> None:
     deals = data.get("deals", [])
     qualified = [deal for deal in deals if strategies.qualifies(deal)]
     watch = [deal for deal in deals if strategies.classify(deal) == "WATCH"]
+    verify = [deal for deal in deals if strategies.classify(deal) == "VERIFY"]
     ranked = sorted(
     deals,
-    key=lambda deal: strategies.deal_margin(deal),
+    key=lambda deal: strategies.expected_daily_profit_copper(deal),
     reverse=True,
     )
     
@@ -30,6 +31,7 @@ def main() -> None:
         print()
     print(f"Qualified: {len(qualified)} of {len(deals)}")
     print(f"Watch: {len(watch)}")
+    print(f"Verify: {len(verify)}")
     print()
     for deal in (ranked[:10]):
         name = deal["item"]["name"]
@@ -38,6 +40,8 @@ def main() -> None:
         profit = round(median * 0.95 - buy)
         margin = profit / buy if buy else 0
         verdict = strategies.classify(deal)
+        quantity = deal.get("quantity")
+        score = strategies.expected_daily_profit_copper(deal)
 
         print(
             f"{verdict:6} {name:28} "
@@ -45,7 +49,9 @@ def main() -> None:
             f"median {strategies.copper_to_gold(median):>14}  "
             f"profit {strategies.copper_to_gold(profit):>14}  "
             f"margin {margin:6.1%}  "
-            f"sales/day {deal.get('salesPerDay')}"
+            f"sales/day {deal.get('salesPerDay')}  "
+            f"qty {quantity}  "
+            f"est/day {strategies.copper_to_gold(score):>12}  "
         )
     print()
 
