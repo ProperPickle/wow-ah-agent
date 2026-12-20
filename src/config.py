@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # e.g. forever.pvp.horde.us: ruleset.faction.region
-MARKET = os.getenv("MARKET", "forever.pvp.horde.us")
+MARKET = os.getenv("MARKET", "forever.pvp.alliance.us")
 
 # Optional; v0 works without a key. Free key = higher rate limit.
 AHLEDGER_API_KEY = os.getenv("AHLEDGER_API_KEY", "")
