@@ -19,6 +19,24 @@ def qualifies(deal: dict, min_margin: float = 0.15, min_sales_per_day: float = 1
 
     profit = flip_profit_copper(buy, median)
     return profit / buy >= min_margin and sales >= min_sales_per_day
+
+def deal_margin(deal: dict) -> float:
+    buy = deal.get("minBuyout") or 0
+    median = deal.get("median") or 0
+    if buy <= 0:
+        return 0.0
+    return flip_profit_copper(buy, median) / buy
+
+
+def classify(deal: dict) -> str:
+    margin = deal_margin(deal)
+    sales = deal.get("salesPerDay") or 0
+
+    if margin >= 0.15 and sales >= 10:
+        return "PASS"
+    if margin >= 0.15 and sales >= 5:
+        return "WATCH"
+    return "FAIL"
     
 
 def copper_to_gold(copper: int) -> str:
