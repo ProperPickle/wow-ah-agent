@@ -1,0 +1,17 @@
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# e.g. forever.pvp.horde.us: ruleset.faction.region
+MARKET = os.getenv("MARKET", "forever.pvp.horde.us")
+
+# Optional; v0 works without a key. Free key = higher rate limit.
+AHLEDGER_API_KEY = os.getenv("AHLEDGER_API_KEY", "")
+
+# Risk limits (used from v1 onward; defined now so you see the shape)
+BANKROLL_COPPER = int(os.getenv("BANKROLL_COPPER", "1000000"))  # 100g
+MAX_BANKROLL_FRACTION_PER_ITEM = 0.20
+HOUSE_CUT = 0.05          # faction auction house; neutral house (Booty Bay) is 0.15
+MIN_SALES_PER_DAY = 1.0   # ignore items that barely move
