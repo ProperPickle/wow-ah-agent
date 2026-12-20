@@ -31,3 +31,7 @@ def test_qualifies_accepts_liquid_margin():
 def test_classify_watch_for_good_margin_slow_sales():
     deal = {"minBuyout": 19_800_000, "median": 25_500_000, "salesPerDay": 7.7}
     assert classify(deal) == "WATCH"
+
+def test_classify_verify_for_absurd_margin():
+    deal = {"minBuyout": 11, "median": 163, "salesPerDay": 4228.1}
+    assert classify(deal) == "VERIFY"
