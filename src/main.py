@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).parent))  # so `import config` works
 
 import ahledger
 import config
+import strategies
 
 
 def main() -> None:
@@ -17,11 +18,23 @@ def main() -> None:
     print("Prices as of  :", data.get("pricesAsOf"))
     print("Top-level keys:", list(data.keys()))
     print()
-    print(json.dumps(data, indent=2)[:4000])
     print()
-    print("Lesson 1 check: pick one item above and find its name, current")
-    print("price, 30-day median, and salesPerDay. That's v0 done.")
+    for deal in (data.get("deals", [])[:10] or []):
+        name = deal["item"]["name"]
+        buy = deal["minBuyout"]
+        median = deal["median"]
+        profit = round(median * 0.95 - buy)
+        margin = profit / buy if buy else 0
 
+        print(
+            f"{name:28} "
+            f"buy {strategies.copper_to_gold(buy):>14}  "
+            f"median {strategies.copper_to_gold(median):>14}  "
+            f"profit {strategies.copper_to_gold(profit):>14}  "
+            f"margin {margin:6.1%}  "
+            f"sales/day {deal.get('salesPerDay')}"
+        )
+    print()
 
 if __name__ == "__main__":
     main()
