@@ -10,8 +10,8 @@ import strategies
 
 
 def main() -> None:
-    print(f"Fetching deals for {config.MARKET} (25%+ under 30-day median)...")
-    data = ahledger.get_deals(config.MARKET, discount=25, units=5, limit=20)
+    print(f"Fetching deals for {config.MARKET} (15%+ under 30-day median)...")
+    data = ahledger.get_deals(config.MARKET, discount=15, units=5, sells=1, sort= "sales", limit=100)
     deals = data.get("deals", [])
     qualified = [deal for deal in deals if strategies.qualifies(deal)]
     

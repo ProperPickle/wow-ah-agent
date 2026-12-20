@@ -16,9 +16,16 @@ def _headers() -> dict:
         headers["Authorization"] = f"Bearer {config.AHLEDGER_API_KEY}"
     return headers
 
-def get_deals(market: str, discount: int = 25, units: int = 5, limit: int = 20) -> dict:
+def get_deals(
+        market: str,
+        discount: int = 25,
+        units: int = 5,
+        limit: int = 20,
+        sells: int = 0,
+        sort: str = "saving",
+    ) -> dict:
     url = f"{BASE_URL}/v1/deals/{market}"
-    params = {"discount": discount, "units": units, "limit": limit}
+    params = {"discount": discount, "units": units, "limit": limit, "sells": sells, "sort": sort}
     response = requests.get(url, params=params, headers=_headers(), timeout = 20)
     response.raise_for_status()
     return response.json()
