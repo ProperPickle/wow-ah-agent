@@ -7,6 +7,19 @@ def flip_profit_copper(buy_price: int, sell_price: int, house_cut: float = 0.05)
     net_sale = sell_price * (1 - house_cut)
     return round(net_sale - buy_price)
 
+def qualifies(deal: dict, min_margin: float = 0.15, min_sales_per_day: float = 10) -> bool:
+    """Basic rule: At least 15% profit margin and item must sell"""
+    buy = deal.get("minBuyout") or 0
+    median = deal.get("median") or 0
+    sales = deal.get("salesPerDay") or 0
+
+    if buy <= 0:
+        """No listings/bad value"""
+        return False
+
+    profit = flip_profit_copper(buy, median)
+    return profit / buy >= min_margin and sales >= min_sales_per_day
+    
 
 def copper_to_gold(copper: int) -> str:
     """123456 copper -> '12g 34s 56c'."""
