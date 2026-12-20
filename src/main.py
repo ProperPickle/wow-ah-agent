@@ -14,22 +14,30 @@ def main() -> None:
     data = ahledger.get_deals(config.MARKET, discount=15, units=5, sells=1, sort= "sales", limit=100)
     deals = data.get("deals", [])
     qualified = [deal for deal in deals if strategies.qualifies(deal)]
+    watch = [deal for deal in deals if strategies.classify(deal) == "WATCH"]
+    ranked = sorted(
+    deals,
+    key=lambda deal: strategies.deal_margin(deal),
+    reverse=True,
+    )
     
 
     # Freshness matters more than the deals: stale scan = stale advice.
-    print("Market status :", data.get("marketStatus"))
-    print("Prices as of  :", data.get("pricesAsOf"))
-    print("Top-level keys:", list(data.keys()))
-    print()
+    if(config.DETAILED):
+        print("Market status :", data.get("marketStatus"))
+        print("Prices as of  :", data.get("pricesAsOf"))
+        print("Top-level keys:", list(data.keys()))
+        print()
     print(f"Qualified: {len(qualified)} of {len(deals)}")
+    print(f"Watch: {len(watch)}")
     print()
-    for deal in (data.get("deals", [])[:10] or []):
+    for deal in (ranked[:10]):
         name = deal["item"]["name"]
         buy = deal["minBuyout"]
         median = deal["median"]
         profit = round(median * 0.95 - buy)
         margin = profit / buy if buy else 0
-        verdict = "PASS" if strategies.qualifies(deal) else "FAIL"
+        verdict = strategies.classify(deal)
 
         print(
             f"{verdict:6} {name:28} "

@@ -15,3 +15,6 @@ BANKROLL_COPPER = int(os.getenv("BANKROLL_COPPER", "1000000"))  # 100g
 MAX_BANKROLL_FRACTION_PER_ITEM = 0.20
 HOUSE_CUT = 0.05          # faction auction house; neutral house (Booty Bay) is 0.15
 MIN_SALES_PER_DAY = 1.0   # ignore items that barely move
+
+# Settings
+DETAILED = False
