@@ -12,12 +12,16 @@ import strategies
 def main() -> None:
     print(f"Fetching deals for {config.MARKET} (25%+ under 30-day median)...")
     data = ahledger.get_deals(config.MARKET, discount=25, units=5, limit=20)
+    deals = data.get("deals", [])
+    qualified = [deal for deal in deals if strategies.qualifies(deal)]
+    
 
     # Freshness matters more than the deals: stale scan = stale advice.
     print("Market status :", data.get("marketStatus"))
     print("Prices as of  :", data.get("pricesAsOf"))
     print("Top-level keys:", list(data.keys()))
     print()
+    print(f"Qualified: {len(qualified)} of {len(deals)}")
     print()
     for deal in (data.get("deals", [])[:10] or []):
         name = deal["item"]["name"]
@@ -25,9 +29,10 @@ def main() -> None:
         median = deal["median"]
         profit = round(median * 0.95 - buy)
         margin = profit / buy if buy else 0
+        verdict = "PASS" if strategies.qualifies(deal) else "FAIL"
 
         print(
-            f"{name:28} "
+            f"{verdict:6} {name:28} "
             f"buy {strategies.copper_to_gold(buy):>14}  "
             f"median {strategies.copper_to_gold(median):>14}  "
             f"profit {strategies.copper_to_gold(profit):>14}  "
