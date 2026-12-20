@@ -1,6 +1,10 @@
 """
 AHLedger Documentation: https://ahledger.com/developers
 Money in copper: 10,000 copper = 1 gold
+Market: The ruleset and region of our auction house (ie. PVP, US, Alliance, etc)
+Discount: Margin between minimum purchase price and 30 day median, in %
+Units: Available units to purchase in the AH (supply)
+Sells: Sales per day, trade volume (demand)
 """
 
 import config
