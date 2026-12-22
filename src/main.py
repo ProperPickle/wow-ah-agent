@@ -54,6 +54,30 @@ def main() -> None:
             f"est/day {strategies.copper_to_gold(score):>12}  "
         )
     print()
+    candidate = next(
+    (deal for deal in ranked if strategies.classify(deal) == "PASS"),
+    ranked[0] if ranked else None,
+    )
+
+    if candidate:
+        item = candidate["item"]
+        print()
+        print(f"Trend candidate: {item['name']} (item id {item['id']})")
+
+        history = ahledger.get_price_history(
+            config.MARKET,
+            item["id"],
+            range_="7d",
+        )
+        series = history.get("series", [])
+
+        print("History keys:", list(history.keys()))
+        print("Latest:", json.dumps(history.get("latest"), indent=2))
+        print("Sales:", json.dumps(history.get("sales"), indent=2))
+        print("Series points:", len(series))
+        if series:
+            print("First point:", json.dumps(series[0], indent=2))
+            print("Last point:", json.dumps(series[-1], indent=2))
 
 if __name__ == "__main__":
     main()
