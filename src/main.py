@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).parent))  # so `import config` works
 import ahledger
 import config
 import strategies
+import trends
 
 
 def main() -> None:
@@ -78,6 +79,18 @@ def main() -> None:
         if series:
             print("First point:", json.dumps(series[0], indent=2))
             print("Last point:", json.dumps(series[-1], indent=2))
+        summary = trends.summarize_trend(series)
+        print("Trend summary:")
+        print(f"  points: {summary.get('points')}")
+        print(f"  median change: {summary.get('median_change', 0):.1%}")
+        print(f"  min change: {summary.get('min_change', 0):.1%}")
+        print(f"  quantity change: {summary.get('quantity_change', 0):.1%}")
+        print(
+            "  recent 24h vs prior 24h median: "
+            f"{summary.get('recent_vs_prior_median', 0):.1%}"
+        )
+        print(f"  volatility: {summary.get('volatility', 0):.1%}")
+        print(f"  last p25-p75 spread: {summary.get('last_spread', 0):.1%}")
 
 if __name__ == "__main__":
     main()
