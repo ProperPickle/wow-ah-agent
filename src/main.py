@@ -94,5 +94,19 @@ def main() -> None:
 
         print(f"  trend verdict: {trends.trend_verdict(summary)}")
 
+        print()
+        print("Signals inspection:")
+        signals = ahledger.get_signals(config.MARKET, discount=20, days=7)
+        print("Signals keys:", list(signals.keys()))
+        for key, value in signals.items():
+            if isinstance(value, list):
+                print(f"{key}: {len(value)} rows")
+                if value:
+                    print(json.dumps(value[0], indent=2)[:2000])
+            elif isinstance(value, dict):
+                print(f"{key}: {json.dumps(value, indent=2)[:1000]}")
+            else:
+                print(f"{key}: {value}")
+
 if __name__ == "__main__":
     main()
