@@ -47,3 +47,25 @@ def summarize_trend(series: list[dict]) -> dict:
         "volatility": volatility,
         "last_spread": spread,
     }
+
+def trend_verdict(summary: dict) -> str:
+    """Temporary trend label, thresholds will be tuned by paper trading data sets."""
+    if summary.get("points", 0) < 48:
+        return "insufficient_data"
+
+    median_change = summary.get("median_change", 0.0)
+    recent = summary.get("recent_vs_prior_median", 0.0)
+
+    if median_change <= -0.15 and recent <= -0.03:
+        return "falling_knife"
+    if median_change <= -0.15 and recent >= -0.01:
+        return "bottoming"
+    if median_change >= 0.10 and recent >= 0.03:
+        return "recovering"
+    if abs(median_change) < 0.05 and abs(recent) < 0.03:
+        return "stable"
+    if median_change < 0 and recent < 0:
+        return "falling"
+    if median_change > 0 and recent > 0:
+        return "recovering"
+    return "mixed"
