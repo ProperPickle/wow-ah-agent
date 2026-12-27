@@ -9,6 +9,7 @@ import config
 import strategies
 import trends
 import signals
+import opportunities
 
 
 def main() -> None:
@@ -115,6 +116,17 @@ def main() -> None:
         print()
         print(f"Candidate signal for item {candidate_id}:")
         print(json.dumps(signals.summarize_signal(candidate_signal), indent=2))
+        packet = opportunities.build_opportunity_packet(
+            candidate,
+            summary,
+            signals.summarize_signal(candidate_signal),
+            prices_as_of=data.get("pricesAsOf"),
+            history_observed_at=(history.get("latest") or {}).get("observedAt"),
+            signals_prices_as_of=signals_data.get("pricesAsOf"),
+        )
+        print()
+        print("Opportunity packet:")
+        print(json.dumps(packet, indent=2))
 
 if __name__ == "__main__":
     main()
