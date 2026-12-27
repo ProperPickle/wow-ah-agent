@@ -92,5 +92,7 @@ def main() -> None:
         print(f"  volatility: {summary.get('volatility', 0):.1%}")
         print(f"  last p25-p75 spread: {summary.get('last_spread', 0):.1%}")
 
+        print(f"  trend verdict: {trends.trend_verdict(summary)}")
+
 if __name__ == "__main__":
     main()

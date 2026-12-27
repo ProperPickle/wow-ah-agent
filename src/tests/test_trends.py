@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from trends import pct_change, summarize_trend
+from trends import pct_change, summarize_trend, trend_verdict
 
 
 def test_pct_change():
@@ -31,3 +31,32 @@ def test_summarize_trend_detects_falling_price_rising_supply():
     assert summary["median_change"] == -0.2
     assert summary["quantity_change"] == 0.5
     assert summary["recent_vs_prior_median"] < 0
+
+def test_trend_verdict_falling_knife():
+    summary = {
+        "points": 145,
+        "median_change": -0.408,
+        "recent_vs_prior_median": -0.077,
+        "quantity_change": -0.072,
+    }
+    assert trend_verdict(summary) == "falling_knife"
+
+
+def test_trend_verdict_bottoming():
+    summary = {
+        "points": 145,
+        "median_change": -0.25,
+        "recent_vs_prior_median": -0.005,
+        "quantity_change": -0.10,
+    }
+    assert trend_verdict(summary) == "bottoming"
+
+
+def test_trend_verdict_stable():
+    summary = {
+        "points": 145,
+        "median_change": 0.02,
+        "recent_vs_prior_median": 0.01,
+        "quantity_change": 0.03,
+    }
+    assert trend_verdict(summary) == "stable"
