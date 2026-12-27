@@ -53,3 +53,15 @@ def get_price_history(
     response = requests.get(url, params=params, headers=_headers(), timeout=20)
     response.raise_for_status()
     return response.json()
+
+def get_signals(market: str, discount: int = 20, days: int = 7) -> dict:
+    """Mean-reversion/recovery signals for a market.
+
+    discount: 10, 20, 30 or 40 (percent under 30-day average)
+    days:     3, 7 or 14 (recovery range)
+    """
+    url = f"{BASE_URL}/v1/signals/{market}"
+    params = {"discount": discount, "days": days}
+    response = requests.get(url, params=params, headers=_headers(), timeout=20)
+    response.raise_for_status()
+    return response.json()
