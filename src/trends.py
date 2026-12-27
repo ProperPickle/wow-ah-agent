@@ -15,7 +15,7 @@ def summarize_trend(series: list[dict]) -> dict:
         return {"points": len(points)}
 
     first = points[0]
-    last = [-1]
+    last = points[-1]
     medians = [point["median"] for point in points]
 
     # Currently dependent on hourly buckets, (ie. 7 day range.) For 30 day and 90 day ranges, which use daily buckets, this model will not work.
