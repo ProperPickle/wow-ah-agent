@@ -1,0 +1,33 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+import model_client
+
+
+class FakeResponse:
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return {"message": {"role": "assistant", "content": "hello"}}
+
+
+def test_ollama_client_chat(monkeypatch):
+    captured = {}
+
+    def fake_post(url, json, timeout):
+        captured["url"] = url
+        captured["json"] = json
+        return FakeResponse()
+
+    monkeypatch.setattr(model_client.requests, "post", fake_post)
+
+    client = model_client.OllamaClient("test-model", "http://localhost:11434/")
+    reply = client.chat([{"role": "user", "content": "hi"}])
+
+    assert reply == "hello"
+    assert captured["url"] == "http://localhost:11434/api/chat"
+    assert captured["json"]["model"] == "test-model"
+    assert captured["json"]["stream"] is False

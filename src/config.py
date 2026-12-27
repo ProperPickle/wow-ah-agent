@@ -18,3 +18,8 @@ MIN_SALES_PER_DAY = 1.0   # ignore items that barely move
 
 # Settings
 DETAILED = False
+
+# Model Settings
+MODEL_PROVIDER = os.getenv("MODEL_PROVIDER", "ollama")
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
