@@ -8,6 +8,7 @@ import ahledger
 import config
 import strategies
 import trends
+import signals
 
 
 def main() -> None:
@@ -96,9 +97,9 @@ def main() -> None:
 
         print()
         print("Signals inspection:")
-        signals = ahledger.get_signals(config.MARKET, discount=20, days=7)
-        print("Signals keys:", list(signals.keys()))
-        for key, value in signals.items():
+        signals_data = ahledger.get_signals(config.MARKET, discount=20, days=7)
+        print("Signals keys:", list(signals_data.keys()))
+        for key, value in signals_data.items():
             if isinstance(value, list):
                 print(f"{key}: {len(value)} rows")
                 if value:
@@ -107,6 +108,13 @@ def main() -> None:
                 print(f"{key}: {json.dumps(value, indent=2)[:1000]}")
             else:
                 print(f"{key}: {value}")
+        candidate_item = history.get("item") or {}
+        candidate_id = candidate_item.get("id")
+        signal_by_id = signals.index_signals(signals_data.get("signals", []))
+        candidate_signal = signal_by_id.get(candidate_id)
+        print()
+        print(f"Candidate signal for item {candidate_id}:")
+        print(json.dumps(signals.summarize_signal(candidate_signal), indent=2))
 
 if __name__ == "__main__":
     main()
