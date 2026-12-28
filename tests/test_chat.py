@@ -30,10 +30,21 @@ def test_agent_turn_executes_tool_then_answers(monkeypatch):
         chat.tools, "execute_tool",
         lambda name, args: {"candidates": [{"name": "Thorium Ore"}]},
     )
-    history = [{"role": "user", "content": "What looks good?"}]
+    history = []
 
-    reply = chat.run_agent_turn(FakeClient(), history)
+    reply = chat.run_agent_turn(FakeClient(), history, "What looks good?")
 
     assert "Thorium Ore" in reply
     assert any(m["role"] == "tool" for m in history)
     assert history[-1]["role"] == "assistant"
+
+def test_route_item_id():
+    calls = chat.route_user_request("Judge item 13463 for me.")
+    assert calls[0].name == "get_item_packet"
+    assert calls[0].arguments == {"item_id": 13463}
+
+
+def test_route_top_candidates():
+    calls = chat.route_user_request("What are the top 5 candidates right now?")
+    assert calls[0].name == "get_top_candidates"
+    assert calls[0].arguments == {"limit": 5}
