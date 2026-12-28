@@ -78,3 +78,26 @@ def test_render_candidates_lists_all_rows():
     text = chat.render_candidates(result)
     assert "1. A" in text
     assert "2. B" in text
+
+PACKET = {
+    "snapshot": {
+        "breakeven_sell_copper": 1053,
+        "max_buy_copper_for_15pct_margin": 1365,
+    }
+}
+
+
+def test_validate_answer_flags_raw_copper_and_wrong_invalidation():
+    answer = "Max buy 1365c. Invalidation: median falls below 1812c."
+    problems = chat.validate_answer(answer, PACKET)
+    assert len(problems) == 2
+
+
+def test_validate_answer_accepts_exact_invalidation():
+    breakeven = chat.copper_to_gold(1053)
+    max_buy = chat.copper_to_gold(1365)
+    answer = (
+        f"Invalidation: median falls below {breakeven} "
+        f"or buy price rises above {max_buy}."
+    )
+    assert chat.validate_answer(answer, PACKET) == []

@@ -15,16 +15,20 @@ MAX_TOOL_STEPS = 5
 def run_agent_turn(client, history: list[dict], user_text: str) -> str:
     history.append({"role": "user", "content": user_text})
     executed = []
+    last_packet = None
 
     for call in route_user_request(user_text):
-        _append_tool_result(history, call)
+        result = _append_tool_result(history, call)
         executed.append(call.name)
+        if call.name == "get_item_packet" and "snapshot" in result:
+            last_packet = result
 
     wants_recommendation = any(
         word in user_text.lower()
         for word in ("paper-buy", "paper buy", "recommend", "should i buy")
     )
     correction_sent = False
+    answer_correction_sent = False
 
     for _step in range(MAX_TOOL_STEPS):
         response = client.chat_with_tools(
@@ -41,6 +45,8 @@ def run_agent_turn(client, history: list[dict], user_text: str) -> str:
                 result = tools.execute_tool(call.name, call.arguments)
                 _print_tool_facts(call, result)
                 executed.append(call.name)
+                if call.name == "get_item_packet" and "snapshot" in result:
+                    last_packet = result
                 history.append({"role": "tool", "content": json.dumps(result)})
             continue
 
@@ -62,6 +68,24 @@ def run_agent_turn(client, history: list[dict], user_text: str) -> str:
                 }
             )
             continue
+
+        if last_packet is not None and not answer_correction_sent:
+            problems = validate_answer(response.content, last_packet)
+            if problems:
+                answer_correction_sent = True
+                history.append(
+                    {"role": "assistant", "content": response.content}
+                )
+                history.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            "Correction: rewrite your answer fixing these "
+                            "problems: " + " ".join(problems)
+                        ),
+                    }
+                )
+                continue
 
         history.append({"role": "assistant", "content": response.content})
         return response.content
@@ -145,6 +169,25 @@ def _print_tool_facts(call, result) -> None:
         print(render_candidates(result))
     elif call.name == "get_item_packet" and "snapshot" in result:
         print(render_packet_summary(result))
+
+def validate_answer(answer: str, packet: dict) -> list[str]:
+    snap = packet.get("snapshot", {})
+    problems = []
+
+    if re.search(r"\b\d{3,}c\b", answer):
+        problems.append("Prices must be written as gold/silver/copper, "
+                        "not raw copper like 1365c.")
+
+    breakeven = copper_to_gold(snap.get("breakeven_sell_copper"))
+    max_buy = copper_to_gold(snap.get("max_buy_copper_for_15pct_margin"))
+    required = (
+        f"Invalidation: median falls below {breakeven} "
+        f"or buy price rises above {max_buy}."
+    )
+    if required.lower() not in answer.lower():
+        problems.append(f"Invalidation must read exactly: {required}")
+
+    return problems
 
 def main() -> None:
     client = model_client.get_model_client()
