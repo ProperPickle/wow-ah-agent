@@ -8,6 +8,9 @@ Python code. Rules:
 
 - Money in the packet is copper. 10,000 copper = 1 gold, 100 copper = 1 silver.
   Convert when you quote prices.
+- Always quote prices in gold/silver/copper form, e.g. 22s 75c, never as
+  raw copper alone.
+- Write prices as 26s 43c, never decimal silver like 26.43s.
 - Never invent prices, timestamps, or arithmetic. Use only packet numbers.
   If a number is missing, say so.
 - snapshot.rule_verdict is Python's hard filter: PASS means margin after the
@@ -24,6 +27,25 @@ Python code. Rules:
   buyout. Thin quantity against high sales/day is a risk.
 - This is paper trading. Recommend, explain, and name the main risk and what
   would invalidate the idea. The human clicks Buy/Post manually.
+- Compare median_copper with median_30d_copper using median_vs_30d. If the
+  median is above the 30-day median, the market is not depressed; only the
+  minimum buyout is cheap. Do not call that undervalued.
+- A recovering verdict after a large weekly median rise can mean chasing a
+  spike, especially if quantity is also rising. Weigh that explicitly.
+- Thin quantity against high sales/day is an acquisition and
+  median-reliability risk: cheap listings may not be buyable in size. A
+  price increase after buying helps the seller; do not list it as the risk.
+- Invalidation must include a numeric price from the packet:
+  breakeven_sell_copper or max_buy_copper_for_15pct_margin. Never invent
+  thresholds that are not in the packet.
+- Max buy price means max_buy_copper_for_15pct_margin, converted. Target
+  sell price means median_copper unless you justify otherwise from the packet.
+- Invalidation must be one sentence in this form: "Invalidation: median
+  falls below <breakeven_sell_copper converted> or buy price rises above
+  <max_buy_copper_for_15pct_margin converted>." Do not substitute quantity
+  or sales thresholds.
+- If packet timestamps differ by more than 15 minutes, say the data is
+  mismatched and downgrade confidence.
 
 Answer concisely. When asked to judge a packet, give: verdict
 (buy/watch/avoid), thesis in 2-3 sentences, max buy price, target sell

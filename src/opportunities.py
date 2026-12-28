@@ -2,6 +2,7 @@
 
 import strategies
 import trends
+import math
 
 
 def build_opportunity_packet(
@@ -28,6 +29,19 @@ def build_opportunity_packet(
             "buy_copper": buy,
             "median_copper": median,
             "median_30d_copper": deal.get("median30d"),
+            "breakeven_sell_copper": (
+                math.ceil(buy / 0.95) if buy is not None else None
+            ),
+            "max_buy_copper_for_15pct_margin": (
+                math.floor(median * 0.95 / 1.15)
+                if median is not None
+                else None
+            ),
+            "median_vs_30d": (
+                median / deal["median30d"] - 1
+                if median is not None and deal.get("median30d")
+                else None
+            ),
             "quantity": deal.get("quantity"),
             "sales_per_day": deal.get("salesPerDay"),
             "profit_copper": (

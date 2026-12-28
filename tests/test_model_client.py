@@ -31,3 +31,4 @@ def test_ollama_client_chat(monkeypatch):
     assert captured["url"] == "http://localhost:11434/api/chat"
     assert captured["json"]["model"] == "test-model"
     assert captured["json"]["stream"] is False
+    assert captured["json"]["options"] == {"temperature": 0.2, "num_ctx": 8192}

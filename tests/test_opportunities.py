@@ -39,3 +39,6 @@ def test_build_opportunity_packet_rugged_leather_shape():
     assert packet["trend"]["verdict"] == "mixed"
     assert packet["signal"] == {"present": False}
     assert packet["timestamps"]["prices_as_of"] == "2026-12-27T19:39:57.000Z"
+    assert packet["snapshot"]["breakeven_sell_copper"] == 1053
+    assert packet["snapshot"]["max_buy_copper_for_15pct_margin"] == 1394
+    assert abs(packet["snapshot"]["median_vs_30d"] - 0.1047) < 0.001
