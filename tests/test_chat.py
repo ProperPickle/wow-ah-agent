@@ -28,7 +28,21 @@ class FakeClient:
 def test_agent_turn_executes_tool_then_answers(monkeypatch):
     monkeypatch.setattr(
         chat.tools, "execute_tool",
-        lambda name, args: {"candidates": [{"name": "Thorium Ore"}]},
+        lambda name, args: {
+            "prices_as_of": "t",
+            "candidates": [
+                {
+                    "item_id": 10620,
+                    "name": "Thorium Ore",
+                    "rule_verdict": "PASS",
+                    "buy_copper": 900,
+                    "median_copper": 1495,
+                    "margin": 0.578,
+                    "sales_per_day": 15732.3,
+                    "quantity": 7382,
+                }
+            ],
+        },
     )
     history = []
 
@@ -48,3 +62,19 @@ def test_route_top_candidates():
     calls = chat.route_user_request("What are the top 5 candidates right now?")
     assert calls[0].name == "get_top_candidates"
     assert calls[0].arguments == {"limit": 5}
+
+def test_render_candidates_lists_all_rows():
+    result = {
+        "prices_as_of": "t",
+        "candidates": [
+            {"item_id": 1, "name": "A", "rule_verdict": "PASS",
+             "buy_copper": 100, "median_copper": 200, "margin": 0.9,
+             "sales_per_day": 1000.0, "quantity": 50},
+            {"item_id": 2, "name": "B", "rule_verdict": "FAIL",
+             "buy_copper": 100, "median_copper": 110, "margin": 0.045,
+             "sales_per_day": 500.0, "quantity": 20},
+        ],
+    }
+    text = chat.render_candidates(result)
+    assert "1. A" in text
+    assert "2. B" in text

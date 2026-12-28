@@ -61,7 +61,13 @@ def classify(deal: dict) -> str:
 
 def copper_to_gold(copper: int) -> str:
     """123456 copper -> '12g 34s 56c'."""
-    gold, rem = divmod(abs(copper), 10_000)
-    silver, c = divmod(rem, 100)
-    sign = "-" if copper < 0 else ""
-    return f"{sign}{gold}g {silver}s {c}c"
+    if copper is None:
+        return "?"
+    copper = int(round(copper))
+    gold, rem = divmod(copper, 10000)
+    silver, coin = divmod(rem, 100)
+    if gold:
+        return f"{gold}g {silver}s {coin}c"
+    if silver:
+        return f"{silver}s {coin}c"
+    return f"{coin}c"

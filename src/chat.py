@@ -5,6 +5,7 @@ import re
 
 import model_client
 from model_client import ToolCall
+from strategies import copper_to_gold
 import prompts
 import tools
 
@@ -38,6 +39,7 @@ def run_agent_turn(client, history: list[dict], user_text: str) -> str:
             for call in response.tool_calls:
                 print(f"[tool] {call.name}({call.arguments})")
                 result = tools.execute_tool(call.name, call.arguments)
+                _print_tool_facts(call, result)
                 executed.append(call.name)
                 history.append({"role": "tool", "content": json.dumps(result)})
             continue
@@ -85,6 +87,7 @@ def route_user_request(user_text: str) -> list[ToolCall]:
 def _append_tool_result(history, call):
     print(f"[tool] {call.name}({call.arguments})")
     result = tools.execute_tool(call.name, call.arguments)
+    _print_tool_facts(call, result)
     history.append(
         {
             "role": "assistant",
@@ -96,6 +99,52 @@ def _append_tool_result(history, call):
     )
     history.append({"role": "tool", "content": json.dumps(result)})
     return result
+
+def render_candidates(result: dict) -> str:
+    lines = [
+        f"Candidates (prices as of {result.get('prices_as_of')}):"
+    ]
+    for i, row in enumerate(result.get("candidates", []), start=1):
+        margin = row.get("margin")
+        margin_text = f"{margin:.1%}" if margin is not None else "?"
+        lines.append(
+            f"{i}. {row['name']} (id {row['item_id']}) "
+            f"{row['rule_verdict']} buy {copper_to_gold(row['buy_copper'])} "
+            f"median {copper_to_gold(row['median_copper'])} "
+            f"margin {margin_text} sales/day {row['sales_per_day']:,.1f} "
+            f"qty {row['quantity']:,}"
+        )
+    return "\n".join(lines)
+
+
+def render_packet_summary(packet: dict) -> str:
+    item = packet.get("item", {})
+    snap = packet.get("snapshot", {})
+    trend = packet.get("trend", {})
+    signal = packet.get("signal", {})
+    margin = snap.get("margin")
+    margin_text = f"{margin:.1%}" if margin is not None else "?"
+    return (
+        f"Packet: {item.get('name')} (id {item.get('id')}) "
+        f"{snap.get('rule_verdict')} margin {margin_text}\n"
+        f"  buy {copper_to_gold(snap.get('buy_copper'))} "
+        f"median {copper_to_gold(snap.get('median_copper'))} "
+        f"median30d {copper_to_gold(snap.get('median_30d_copper'))}\n"
+        f"  breakeven {copper_to_gold(snap.get('breakeven_sell_copper'))} "
+        f"max buy {copper_to_gold(snap.get('max_buy_copper_for_15pct_margin'))}\n"
+        f"  trend {trend.get('verdict')} "
+        f"median change {trend.get('median_change', 0):.1%} "
+        f"recent {trend.get('recent_vs_prior_median', 0):.1%} "
+        f"qty change {trend.get('quantity_change', 0):.1%}\n"
+        f"  signal present={signal.get('present')} "
+        f"state={signal.get('state')}"
+    )
+
+def _print_tool_facts(call, result) -> None:
+    if call.name == "get_top_candidates" and "candidates" in result:
+        print(render_candidates(result))
+    elif call.name == "get_item_packet" and "snapshot" in result:
+        print(render_packet_summary(result))
 
 def main() -> None:
     client = model_client.get_model_client()
