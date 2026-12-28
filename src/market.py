@@ -59,3 +59,25 @@ def build_packet_for_deal(deal: dict, prices_as_of: str | None = None) -> dict:
         "signals_data": signals_data,
         "candidate_signal": candidate_signal,
     }
+
+def build_packet_for_item(item_id: int) -> dict:
+    scan = scan_market()
+    deal = next(
+        (d for d in scan["deals"] if d["item"]["id"] == item_id),
+        None,
+    )
+    if deal is None:
+        history = ahledger.get_price_history(config.MARKET, item_id, range_="7d")
+        latest = history.get("latest") or {}
+        deal = {
+            "item": history.get("item") or {"id": item_id},
+            "minBuyout": latest.get("minBuyout"),
+            "median": latest.get("median"),
+            "median30d": latest.get("median30d"),
+            "quantity": latest.get("quantity"),
+            "salesPerDay": (history.get("sales") or {}).get("estimatedPerDay"),
+            "observedAt": latest.get("observedAt"),
+        }
+    return build_packet_for_deal(
+        deal, prices_as_of=scan["data"].get("pricesAsOf")
+    )["packet"]
