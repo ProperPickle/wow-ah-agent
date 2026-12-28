@@ -128,5 +128,11 @@ def main() -> None:
         print("Opportunity packet:")
         print(json.dumps(packet, indent=2))
 
+        #Saving packet data to json
+        packet_path = Path("data") / "latest_packet.json"
+        packet_path.parent.mkdir(parents=True, exist_ok=True)
+        packet_path.write_text(json.dumps(packet, indent=2), encoding="utf-8")
+        print(f"Packet saved: {packet_path}")
+
 if __name__ == "__main__":
     main()

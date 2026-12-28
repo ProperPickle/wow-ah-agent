@@ -3,3 +3,7 @@
 __pycache__/
 *.pyc
 data/*.db
+
+# Generated market data
+data/*
+!data/.gitkeep
