@@ -1,10 +1,15 @@
 """Simple Streamlit frontend for the auction-house agent."""
 
+import contextlib
+import io
+
 import pandas as pd
 import streamlit as st
 
+import chat as agent_chat
 import config
 import market
+import model_client
 import strategies
 
 
@@ -54,6 +59,61 @@ def chart_frame(series: list[dict]) -> pd.DataFrame:
         frame["time"] = pd.to_datetime(frame["time"])
     return frame
 
+st.subheader("Ask the model")
+
+if "agent_history" not in st.session_state:
+    st.session_state["agent_history"] = []
+if "display_messages" not in st.session_state:
+    st.session_state["display_messages"] = []
+if "model_client" not in st.session_state:
+    st.session_state["model_client"] = model_client.get_model_client()
+
+if st.button("Clear chat"):
+    st.session_state["agent_history"] = []
+    st.session_state["display_messages"] = []
+    st.rerun()
+
+for message in st.session_state["display_messages"]:
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
+        if message.get("tool_facts"):
+            with st.expander("Tool calls and packet facts"):
+                st.code(message["tool_facts"])
+
+user_text = st.chat_input(
+    "Ask about an item, e.g. Judge Dreamfoil for me"
+)
+
+if user_text:
+    st.session_state["display_messages"].append(
+        {"role": "user", "content": user_text}
+    )
+    with st.chat_message("user"):
+        st.markdown(user_text)
+
+    tool_output = io.StringIO()
+    try:
+        with st.spinner("Model is thinking..."):
+            with contextlib.redirect_stdout(tool_output):
+                answer = agent_chat.run_agent_turn(
+                    st.session_state["model_client"],
+                    st.session_state["agent_history"],
+                    user_text,
+                )
+    except Exception as error:
+        st.error(
+            "The model request failed. Is Ollama running? "
+            f"Details: {error}"
+        )
+    else:
+        st.session_state["display_messages"].append(
+            {
+                "role": "assistant",
+                "content": answer,
+                "tool_facts": tool_output.getvalue().strip(),
+            }
+        )
+        st.rerun()
 
 if st.button("Scan market", type="primary"):
     with st.spinner("Scanning auction house..."):
