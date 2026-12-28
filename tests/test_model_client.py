@@ -13,7 +13,45 @@ class FakeResponse:
     def json(self):
         return {"message": {"role": "assistant", "content": "hello"}}
 
+class FakeToolResponse:
+    def raise_for_status(self):
+        pass
 
+    def json(self):
+        return {
+            "message": {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "function": {
+                            "name": "get_top_candidates",
+                            "arguments": {"limit": 5},
+                        }
+                    }
+                ],
+            }
+        }
+
+
+def test_ollama_client_parses_tool_calls(monkeypatch):
+    captured = {}
+
+    def fake_post(url, json, timeout):
+        captured["json"] = json
+        return FakeToolResponse()
+
+    monkeypatch.setattr(model_client.requests, "post", fake_post)
+
+    client = model_client.OllamaClient("test-model", "http://localhost:11434")
+    response = client.chat_with_tools(
+        [{"role": "user", "content": "What looks good?"}],
+        tools=[{"type": "function", "function": {"name": "get_top_candidates"}}],
+    )
+
+    assert captured["json"]["tools"]
+    assert response.tool_calls[0].name == "get_top_candidates"
+    assert response.tool_calls[0].arguments == {"limit": 5}
 def test_ollama_client_chat(monkeypatch):
     captured = {}
 
@@ -32,3 +70,43 @@ def test_ollama_client_chat(monkeypatch):
     assert captured["json"]["model"] == "test-model"
     assert captured["json"]["stream"] is False
     assert captured["json"]["options"] == {"temperature": 0.2, "num_ctx": 8192}
+
+class FakeToolResponse:
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return {
+            "message": {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "function": {
+                            "name": "get_top_candidates",
+                            "arguments": {"limit": 5},
+                        }
+                    }
+                ],
+            }
+        }
+
+
+def test_ollama_client_parses_tool_calls(monkeypatch):
+    captured = {}
+
+    def fake_post(url, json, timeout):
+        captured["json"] = json
+        return FakeToolResponse()
+
+    monkeypatch.setattr(model_client.requests, "post", fake_post)
+
+    client = model_client.OllamaClient("test-model", "http://localhost:11434")
+    response = client.chat_with_tools(
+        [{"role": "user", "content": "What looks good?"}],
+        tools=[{"type": "function", "function": {"name": "get_top_candidates"}}],
+    )
+
+    assert captured["json"]["tools"]
+    assert response.tool_calls[0].name == "get_top_candidates"
+    assert response.tool_calls[0].arguments == {"limit": 5}
