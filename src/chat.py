@@ -1,26 +1,18 @@
 """Terminal chat loop with tool calling over live market data."""
 
 import json
-from pathlib import Path
 
 import model_client
 import prompts
 import tools
 
-PACKET_PATH = Path("data") / "latest_packet.json"
 MAX_TOOL_STEPS = 5
 
 
-def load_packet() -> dict | None:
-    if not PACKET_PATH.exists():
-        return None
-    return json.loads(PACKET_PATH.read_text(encoding="utf-8"))
-
-
-def run_agent_turn(client, packet, history: list[dict]) -> str:
+def run_agent_turn(client, history: list[dict]) -> str:
     for _step in range(MAX_TOOL_STEPS):
         response = client.chat_with_tools(
-            prompts.build_messages(packet, history),
+            prompts.build_messages(None, history),
             tools=tools.TOOL_SCHEMAS,
         )
         if not response.tool_calls:
@@ -45,12 +37,8 @@ def run_agent_turn(client, packet, history: list[dict]) -> str:
 
 def main() -> None:
     client = model_client.get_model_client()
-    packet = load_packet()
     history: list[dict] = []
 
-    if packet:
-        item = packet.get("item", {})
-        print(f"Loaded packet: {item.get('name')} (id {item.get('id')})")
     print("Ask about the market, or /quit to exit.")
 
     while True:
@@ -61,7 +49,7 @@ def main() -> None:
             break
 
         history.append({"role": "user", "content": user_text})
-        reply = run_agent_turn(client, packet, history)
+        reply = run_agent_turn(client, history)
         print(f"\nmodel> {reply}")
 
 

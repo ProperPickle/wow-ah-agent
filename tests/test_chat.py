@@ -32,7 +32,7 @@ def test_agent_turn_executes_tool_then_answers(monkeypatch):
     )
     history = [{"role": "user", "content": "What looks good?"}]
 
-    reply = chat.run_agent_turn(FakeClient(), None, history)
+    reply = chat.run_agent_turn(FakeClient(), history)
 
     assert "Thorium Ore" in reply
     assert any(m["role"] == "tool" for m in history)
