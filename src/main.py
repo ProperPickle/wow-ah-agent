@@ -10,20 +10,19 @@ import strategies
 import trends
 import signals
 import opportunities
+import market
 
 
 def main() -> None:
     print(f"Fetching deals for {config.MARKET} (15%+ under 30-day median)...")
-    data = ahledger.get_deals(config.MARKET, discount=15, units=5, sells=1, sort= "sales", limit=100)
-    deals = data.get("deals", [])
-    qualified = [deal for deal in deals if strategies.qualifies(deal)]
-    watch = [deal for deal in deals if strategies.classify(deal) == "WATCH"]
-    verify = [deal for deal in deals if strategies.classify(deal) == "VERIFY"]
-    ranked = sorted(
-    deals,
-    key=lambda deal: strategies.expected_daily_profit_copper(deal),
-    reverse=True,
-    )
+    scan = market.scan_market()
+    data = scan["data"]
+    deals = scan["deals"]
+    ranked = scan["ranked"]
+    qualified = scan["qualified"]
+    watch = scan["watch"]
+    verify = scan["verify"]
+    candidate = scan["candidate"]
     
 
     # Freshness matters more than the deals: stale scan = stale advice.
@@ -57,10 +56,6 @@ def main() -> None:
             f"est/day {strategies.copper_to_gold(score):>12}  "
         )
     print()
-    candidate = next(
-    (deal for deal in ranked if strategies.classify(deal) == "PASS"),
-    ranked[0] if ranked else None,
-    )
 
     if candidate:
         item = candidate["item"]
@@ -109,8 +104,7 @@ def main() -> None:
                 print(f"{key}: {json.dumps(value, indent=2)[:1000]}")
             else:
                 print(f"{key}: {value}")
-        candidate_item = history.get("item") or {}
-        candidate_id = candidate_item.get("id")
+        candidate_id = item["id"]
         signal_by_id = signals.index_signals(signals_data.get("signals", []))
         candidate_signal = signal_by_id.get(candidate_id)
         print()
