@@ -8,6 +8,7 @@ from model_client import ToolCall
 from strategies import copper_to_gold
 import prompts
 import tools
+import item_index
 
 MAX_TOOL_STEPS = 5
 
@@ -101,12 +102,49 @@ def route_user_request(user_text: str) -> list[ToolCall]:
     if item_match:
         return [ToolCall("get_item_packet", {"item_id": int(item_match.group(1))})]
 
+    item_name = extract_item_name(user_text)
+    if item_name:
+        items = item_index.load_items()
+        matches = item_index.search_items(item_name, items, limit=10)
+        exact = [
+            row for row in matches
+            if item_index.normalize_name(row["name"])
+            == item_index.normalize_name(item_name)
+        ]
+        if len(exact) == 1:
+            return [
+                ToolCall(
+                    "get_item_packet",
+                    {"item_id": exact[0]["item_id"]},
+                )
+            ]
+        return [ToolCall("search_items", {"query": item_name})]
+
     if "top" in text and "candidate" in text:
         limit_match = re.search(r"\btop\s+(\d+)\b", text)
         limit = int(limit_match.group(1)) if limit_match else 5
         return [ToolCall("get_top_candidates", {"limit": limit})]
 
     return []
+
+_NAME_PATTERNS = [
+    r"^judge\s+(.+?)(?:\s+for me)?[?.!]?$",
+    r"^what about\s+(.+?)[?.!]?$",
+    r"^how is\s+(.+?)(?:\s+doing)?[?.!]?$",
+    r"^(?:what(?:'s| is) the price of|price of)\s+(.+?)[?.!]?$",
+    r"^should i buy\s+(.+?)[?.!]?$",
+]
+
+
+def extract_item_name(user_text: str) -> str | None:
+    text = user_text.strip()
+    for pattern in _NAME_PATTERNS:
+        match = re.search(pattern, text, flags=re.IGNORECASE)
+        if match:
+            name = match.group(1).strip()
+            if name and not name.lower().startswith("item "):
+                return name
+    return None
 
 def _append_tool_result(history, call):
     print(f"[tool] {call.name}({call.arguments})")
@@ -123,6 +161,17 @@ def _append_tool_result(history, call):
     )
     history.append({"role": "tool", "content": json.dumps(result)})
     return result
+
+def render_search_results(result: dict) -> str:
+    lines = [f"Item matches for {result.get('query')!r}:"]
+    for row in result.get("matches", []):
+        lines.append(
+            f"  {row['item_id']} {row['name']} "
+            f"({row['item_class']}/{row['subclass']})"
+        )
+    if len(lines) == 1:
+        lines.append("  no matches")
+    return "\n".join(lines)
 
 def render_candidates(result: dict) -> str:
     lines = [
@@ -169,6 +218,8 @@ def _print_tool_facts(call, result) -> None:
         print(render_candidates(result))
     elif call.name == "get_item_packet" and "snapshot" in result:
         print(render_packet_summary(result))
+    elif call.name == "search_items" and "matches" in result:
+        print(render_search_results(result))
 
 def validate_answer(answer: str, packet: dict) -> list[str]:
     snap = packet.get("snapshot", {})

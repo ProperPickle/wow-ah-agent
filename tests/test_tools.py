@@ -37,3 +37,8 @@ def test_get_top_candidates_shape(monkeypatch):
 
     assert result["candidates"][0]["name"] == "Good"
     assert result["candidates"][0]["rule_verdict"] == "PASS"
+
+def test_execute_tool_validates_search_query():
+    assert "error" in tools.execute_tool("search_items", {})
+    assert "error" in tools.execute_tool("search_items", {"query": "  "})
+    assert "error" in tools.execute_tool("search_items", {"query": 123})

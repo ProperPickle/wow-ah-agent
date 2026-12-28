@@ -101,3 +101,31 @@ def test_validate_answer_accepts_exact_invalidation():
         f"or buy price rises above {max_buy}."
     )
     assert chat.validate_answer(answer, PACKET) == []
+
+FAKE_ITEMS = [
+    {"item_id": 13463, "name": "Dreamfoil",
+     "item_class": "trade-goods", "subclass": "Herb"},
+    {"item_id": 236656, "name": "Frozen Rune",
+     "item_class": "trade-goods", "subclass": "Trade Goods"},
+    {"item_id": 22682, "name": "Frozen Rune",
+     "item_class": "trade-goods", "subclass": "Other"},
+]
+
+
+def test_route_item_name_exact(monkeypatch):
+    monkeypatch.setattr(chat.item_index, "load_items", lambda: FAKE_ITEMS)
+    calls = chat.route_user_request("Judge Dreamfoil for me")
+    assert calls[0].name == "get_item_packet"
+    assert calls[0].arguments == {"item_id": 13463}
+
+
+def test_route_item_name_ambiguous(monkeypatch):
+    monkeypatch.setattr(chat.item_index, "load_items", lambda: FAKE_ITEMS)
+    calls = chat.route_user_request("Judge Frozen Rune")
+    assert calls[0].name == "search_items"
+    assert calls[0].arguments == {"query": "Frozen Rune"}
+
+
+def test_extract_item_name():
+    assert chat.extract_item_name("What about Runecloth?") == "Runecloth"
+    assert chat.extract_item_name("What looks good?") is None

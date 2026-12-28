@@ -2,6 +2,7 @@
 
 import market
 import strategies
+import item_index
 
 TOOL_SCHEMAS = [
     {
@@ -47,6 +48,28 @@ TOOL_SCHEMAS = [
             },
         },
     },
+    {
+    "type": "function",
+    "function": {
+        "name": "search_items",
+        "description": (
+            "Find item IDs by item name. Use when the user names an "
+            "item instead of giving an ID, then call get_item_packet "
+            "with the matching item_id. If multiple exact matches "
+            "return, ask which one instead of guessing."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "Item name or part of it, e.g. Dreamfoil.",
+                }
+            },
+            "required": ["query"],
+        },
+    },
+},
 ]
 
 
@@ -81,10 +104,17 @@ def _get_top_candidates(limit: int = 5) -> dict:
 def _get_item_packet(item_id: int) -> dict:
     return market.build_packet_for_item(item_id)
 
+def _search_items(query: str) -> dict:
+    items = item_index.load_items()
+    return {
+        "query": query,
+        "matches": item_index.search_items(query, items, limit=10),
+    }
 
 _HANDLERS = {
     "get_top_candidates": _get_top_candidates,
     "get_item_packet": _get_item_packet,
+    "search_items": _search_items
 }
 
 
@@ -109,5 +139,13 @@ def execute_tool(name: str, arguments: dict) -> dict:
         if item_id <= 0:
             return {"error": "item_id must be positive."}
         return _HANDLERS[name](item_id=item_id)
+    
+    if name == "search_items":
+        query = arguments.get("query")
+        if not isinstance(query, str) or not query.strip():
+            return {"error": "query must be a non-empty string."}
+        if len(query) > 100:
+            return {"error": "query must be 100 characters or fewer."}
+        return _HANDLERS[name](query=query.strip())
 
     return {"error": f"Unhandled tool: {name}"}
