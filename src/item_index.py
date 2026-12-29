@@ -92,12 +92,22 @@ def search_items(query: str, items: list[dict], limit: int = 10) -> list[dict]:
     if results:
         return results[:limit]
 
-    names = [item["name"] for item in items]
-    close = difflib.get_close_matches(query, names, n=limit, cutoff=0.7)
     by_name = {}
     for item in items:
         by_name.setdefault(item["name"], []).append(item)
+
+    close = difflib.get_close_matches(
+        query,
+        list(by_name),
+        n=limit,
+        cutoff=0.7,
+    )
+
     fuzzy = []
+    seen_ids = set()
     for name in close:
-        fuzzy.extend(by_name.get(name, []))
+        for item in by_name.get(name, []):
+            if item["item_id"] not in seen_ids:
+                seen_ids.add(item["item_id"])
+                fuzzy.append(item)
     return fuzzy[:limit]

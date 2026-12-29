@@ -26,3 +26,17 @@ def test_search_preserves_duplicate_names():
 def test_search_fuzzy_typo():
     results = item_index.search_items("dreamfoi", ITEMS)
     assert results[0]["name"] == "Dreamfoil"
+
+def test_search_fuzzy_does_not_repeat_item_ids():
+    items = [
+        {"item_id": 6149, "name": "Greater Mana Potion"},
+        {"item_id": 223914, "name": "Greater Healing Potion"},
+        {"item_id": 287977, "name": "Greater Healing Potion"},
+        {"item_id": 1710, "name": "Greater Healing Potion"},
+    ]
+    results = item_index.search_items(
+        "uhhh Greater Mana Potions",
+        items,
+    )
+    ids = [row["item_id"] for row in results]
+    assert len(ids) == len(set(ids))
