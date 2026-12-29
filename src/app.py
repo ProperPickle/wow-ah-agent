@@ -138,7 +138,7 @@ col3.metric("WATCH", len(watch))
 col4.metric("VERIFY", len(verify))
 
 st.subheader("Candidates")
-st.dataframe(candidate_rows(ranked), use_container_width=True)
+st.dataframe(candidate_rows(ranked), width="stretch")
 
 labels = [
     f"{deal['item']['name']} ({deal['item']['id']}) — "
@@ -233,7 +233,7 @@ else:
         frame,
         x="time",
         y=["median_gold", "min_gold"],
-        use_container_width=True,
+        width="stretch",
     )
 
     st.subheader("Listed quantity")
@@ -241,7 +241,7 @@ else:
         frame,
         x="time",
         y="quantity",
-        use_container_width=True,
+        width="stretch",
     )
 
 with st.expander("Raw opportunity packet"):
