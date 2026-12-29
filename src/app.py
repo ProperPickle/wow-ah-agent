@@ -65,8 +65,50 @@ if "agent_history" not in st.session_state:
     st.session_state["agent_history"] = []
 if "display_messages" not in st.session_state:
     st.session_state["display_messages"] = []
-if "model_client" not in st.session_state:
-    st.session_state["model_client"] = model_client.get_model_client()
+
+provider_options = ["ollama", "openrouter"]
+default_provider = (
+    config.MODEL_PROVIDER
+    if config.MODEL_PROVIDER in provider_options
+    else "ollama"
+)
+default_models = {
+    "ollama": config.OLLAMA_MODEL,
+    "openrouter": config.OPENROUTER_MODEL,
+}
+
+with st.sidebar:
+    st.header("Model")
+    selected_provider = st.selectbox(
+        "Provider",
+        provider_options,
+        index=provider_options.index(default_provider),
+    )
+    selected_model = st.text_input(
+        "Model",
+        value=default_models[selected_provider],
+        key=f"model_name_{selected_provider}",
+    ).strip()
+    st.caption(
+        f"Active: {selected_provider} / {selected_model}"
+    )
+
+selection = (selected_provider, selected_model)
+if st.session_state.get("model_selection") != selection:
+    try:
+        st.session_state["model_client"] = (
+            model_client.get_model_client(
+                provider=selected_provider,
+                model=selected_model,
+            )
+        )
+    except ValueError as error:
+        st.error(str(error))
+        st.stop()
+    if "model_selection" in st.session_state:
+        st.session_state["agent_history"] = []
+        st.session_state["display_messages"] = []
+    st.session_state["model_selection"] = selection
 
 if st.button("Clear chat"):
     st.session_state["agent_history"] = []
@@ -102,7 +144,9 @@ if user_text:
                 )
     except Exception as error:
         st.error(
-            "The model request failed. Is Ollama running? "
+            "The model request failed. "
+            "For Ollama, check it is running; "
+            "for OpenRouter, check the key and credits. "
             f"Details: {error}"
         )
     else:

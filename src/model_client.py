@@ -232,17 +232,22 @@ class OpenAICompatibleClient:
 
         return converted
 
-def get_model_client() -> ModelClient:
-    if config.MODEL_PROVIDER == "ollama":
+def get_model_client(
+    provider: str | None = None,
+    model: str | None = None,
+):
+    provider = (provider or config.MODEL_PROVIDER).lower()
+
+    if provider == "ollama":
         return OllamaClient(
-            model=config.OLLAMA_MODEL,
+            model=model or config.OLLAMA_MODEL,
             base_url=config.OLLAMA_BASE_URL,
         )
-    if config.MODEL_PROVIDER == "openrouter":
+    if provider == "openrouter":
         return OpenAICompatibleClient(
-            model=config.OPENROUTER_MODEL,
+            model=model or config.OPENROUTER_MODEL,
             api_key=config.OPENROUTER_API_KEY,
             base_url="https://openrouter.ai/api/v1",
             provider_name="OpenRouter",
         )
-    raise ValueError(f"Unknown MODEL_PROVIDER: {config.MODEL_PROVIDER}")
+    raise ValueError(f"Unknown model provider: {provider}")

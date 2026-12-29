@@ -166,3 +166,23 @@ def test_openrouter_client_parses_tool_call(monkeypatch):
     assert response.tool_calls[0].name == "get_top_candidates"
     assert response.tool_calls[0].arguments == {"limit": 5}
     assert response.tool_calls[0].id == "call_123"
+
+def test_get_model_client_provider_override(monkeypatch):
+    monkeypatch.setattr(model_client.config, "OPENROUTER_API_KEY", "test-key")
+
+    ollama = model_client.get_model_client(
+        provider="ollama",
+        model="qwen2.5:7b",
+    )
+    openrouter = model_client.get_model_client(
+        provider="openrouter",
+        model="google/gemini-4-hydrogen",
+    )
+
+    assert isinstance(ollama, model_client.OllamaClient)
+    assert ollama.model == "qwen2.5:7b"
+    assert isinstance(
+        openrouter,
+        model_client.OpenAICompatibleClient,
+    )
+    assert openrouter.model == "google/gemini-4-hydrogen"
