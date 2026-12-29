@@ -110,3 +110,59 @@ def test_ollama_client_parses_tool_calls(monkeypatch):
     assert captured["json"]["tools"]
     assert response.tool_calls[0].name == "get_top_candidates"
     assert response.tool_calls[0].arguments == {"limit": 5}
+
+def test_openrouter_client_parses_tool_call(monkeypatch):
+    captured = {}
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [
+                                {
+                                    "id": "call_123",
+                                    "type": "function",
+                                    "function": {
+                                        "name": "get_top_candidates",
+                                        "arguments": '{"limit": 5}',
+                                    },
+                                }
+                            ],
+                        }
+                    }
+                ]
+            }
+
+    def fake_post(url, headers, json, timeout):
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["payload"] = json
+        return FakeResponse()
+
+    monkeypatch.setattr(model_client.requests, "post", fake_post)
+
+    client = model_client.OpenAICompatibleClient(
+        model="google/gemini-4-hydrogen",
+        api_key="test-key",
+        base_url="https://openrouter.ai/api/v1",
+        provider_name="OpenRouter",
+    )
+    response = client.chat_with_tools(
+        [{"role": "user", "content": "Top candidates?"}],
+        tools=[{"type": "function", "function": {"name": "x"}}],
+    )
+
+    assert captured["url"] == (
+        "https://openrouter.ai/api/v1/chat/completions"
+    )
+    assert captured["headers"]["Authorization"] == "Bearer test-key"
+    assert response.tool_calls[0].name == "get_top_candidates"
+    assert response.tool_calls[0].arguments == {"limit": 5}
+    assert response.tool_calls[0].id == "call_123"

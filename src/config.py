@@ -21,5 +21,14 @@ DETAILED = False
 
 # Model Settings
 MODEL_PROVIDER = os.getenv("MODEL_PROVIDER", "ollama")
+
+# Ollama Settings
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
+
+# OpenRouter Settings
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
+OPENROUTER_MODEL = os.getenv(
+    "OPENROUTER_MODEL",
+    "google/gemini-4-hydrogen",
+)
