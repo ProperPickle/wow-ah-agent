@@ -16,6 +16,11 @@ MAX_BANKROLL_FRACTION_PER_ITEM = 0.20
 HOUSE_CUT = 0.05          # faction auction house; neutral house (Booty Bay) is 0.15
 MIN_SALES_PER_DAY = 1.0   # ignore items that barely move
 
+# Neutral Auction House Settings
+UMBRAL_REGION = os.getenv("UMBRAL_REGION", "us")
+UMBRAL_RULESET = os.getenv("UMBRAL_RULESET", "pvp")
+NEUTRAL_HOUSE_CUT = 0.15
+
 # Settings
 DETAILED = False
 
