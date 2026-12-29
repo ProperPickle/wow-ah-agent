@@ -2,6 +2,8 @@
 
 import config
 import umbral
+import arbitrage
+import strategies
 
 
 def describe(label: str, payload: dict, table: dict) -> None:
@@ -40,6 +42,36 @@ def main() -> None:
         print(f"  alliance: {alliance['rows'].get((item_id, ''))}")
         print(f"  neutral:  {neutral['rows'].get((item_id, ''))}")
 
+    routes = arbitrage.build_routes(alliance, neutral)
+    for verdict in ("PASS", "WATCH", "VERIFY"):
+        count = sum(
+            1 for route in routes if route["verdict"] == verdict
+        )
+        print(f"{verdict}: {count}")
+
+    for verdict, limit in (("PASS", 15), ("WATCH", 10)):
+        print(f"Top {verdict} routes by expected daily profit:")
+        shown = 0
+        for route in routes:
+            if route["verdict"] != verdict:
+                continue
+            print(
+                f"{route['route']:20} "
+                f"{route['name']} ({route['item_id']}) "
+                f"buy {strategies.copper_to_gold(route['buy_price'])} "
+                f"sell {strategies.copper_to_gold(route['sell_price'])} "
+                f"margin {route['margin']:.1%} "
+                f"profit/unit "
+                f"{strategies.copper_to_gold(route['profit_per_unit'])} "
+                f"est/day "
+                f"{strategies.copper_to_gold(route['expected_daily_profit'])} "
+                f"qty {route['source_quantity']}->"
+                f"{route['destination_quantity']} "
+                f"sold/day {route['sold_per_day']}"
+            )
+            shown += 1
+            if shown >= limit:
+                break
 
 if __name__ == "__main__":
     main()
